@@ -48,7 +48,7 @@ jobs:
           fi
 
       - name: Prepare .env for Secrets plugin
-        run: : > .env
+        run: touch .env
 
       - name: Build Debug APK
         run: |
