@@ -1,0 +1,133 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShareCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 16 && code.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function isValidBeacon(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.hostAlias is string && data.hostAlias.size() >= 1 && data.hostAlias.size() <= 40 &&
+             data.lat is number && data.lat >= -90.0 && data.lat <= 90.0 &&
+             data.lng is number && data.lng >= -180.0 && data.lng <= 180.0 &&
+             data.accuracyM is number && data.accuracyM >= 0.0 && data.accuracyM <= 10000.0 &&
+             data.speedMps is number && data.speedMps >= 0.0 && data.speedMps <= 200.0 &&
+             data.bearingDeg is number && data.bearingDeg >= 0.0 && data.bearingDeg <= 360.0 &&
+             data.status in ['LIVE', 'PAUSED', 'ENDED'] &&
+             data.ecoMode in ['EXTREME', 'BALANCED', 'LIVE'] &&
+             data.seq is int && data.seq >= 1 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedLink(data) {
+      return data.label is string && data.label.size() >= 1 && data.label.size() <= 40 &&
+             data.lastLat is number && data.lastLat >= -90.0 && data.lastLat <= 90.0 &&
+             data.lastLng is number && data.lastLng >= -180.0 && data.lastLng <= 180.0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /beacons/{shareCode} {
+      // Single-document lookup by exact share code (capability link) or owner
+      allow get: if isSignedIn() &&
+                    isValidShareCode(shareCode) &&
+                    (existing().ownerId == request.auth.uid || existing().status in ['LIVE', 'PAUSED', 'ENDED']);
+
+      // Collection listing strictly scoped to the authenticated owner's own beacons
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidShareCode(shareCode) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'hostAlias', 'lat', 'lng', 'accuracyM',
+                         'speedMps', 'bearingDeg', 'status', 'ecoMode', 'seq',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'hostAlias', 'lat', 'lng', 'accuracyM',
+                         'speedMps', 'bearingDeg', 'status', 'ecoMode', 'seq',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidBeacon(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidShareCode(shareCode) &&
+                       isValidBeacon(incoming()) &&
+                       existing().ownerId == request.auth.uid &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status != 'ENDED' &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'lat', 'lng', 'accuracyM', 'speedMps', 'bearingDeg', 'seq', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'ecoMode', 'hostAlias', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'lat', 'lng', 'accuracyM', 'speedMps', 'bearingDeg',
+                           'status', 'ecoMode', 'seq', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidShareCode(shareCode) &&
+                       existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/saved_links/{shareCode} {
+      allow get, list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidShareCode(shareCode) &&
+                       incoming().keys().hasAll([
+                         'label', 'lastLat', 'lastLng', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'label', 'lastLat', 'lastLng', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSavedLink(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidShareCode(shareCode) &&
+                       isValidSavedLink(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'label', 'lastLat', 'lastLng', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidShareCode(shareCode);
+    }
+  }
+}

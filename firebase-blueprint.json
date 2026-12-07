@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "LiveBeacon": {
+      "title": "LiveBeacon",
+      "description": "Real-time low-bandwidth GPS beacon shared via unique code and exclusive deep link.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user broadcasting their location."
+        },
+        "hostAlias": {
+          "type": "string",
+          "description": "Display label of the broadcaster (no PII)."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude in decimal degrees."
+        },
+        "accuracyM": {
+          "type": "number",
+          "description": "GPS horizontal accuracy in meters."
+        },
+        "speedMps": {
+          "type": "number",
+          "description": "Ground speed in meters per second."
+        },
+        "bearingDeg": {
+          "type": "number",
+          "description": "Travel heading in degrees (0-360)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["LIVE", "PAUSED", "ENDED"],
+          "description": "Current sharing lifecycle state."
+        },
+        "ecoMode": {
+          "type": "string",
+          "enum": ["EXTREME", "BALANCED", "LIVE"],
+          "description": "Data optimization tier controlling displacement threshold and sync cadence."
+        },
+        "seq": {
+          "type": "integer",
+          "description": "Monotonic update sequence counter."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "hostAlias",
+        "lat",
+        "lng",
+        "accuracyM",
+        "speedMps",
+        "bearingDeg",
+        "status",
+        "ecoMode",
+        "seq",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedBeaconLink": {
+      "title": "SavedBeaconLink",
+      "description": "User's private history of followed or opened location share codes.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Alias of the shared beacon."
+        },
+        "lastLat": {
+          "type": "number",
+          "description": "Last known latitude."
+        },
+        "lastLng": {
+          "type": "number",
+          "description": "Last known longitude."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "label",
+        "lastLat",
+        "lastLng",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/beacons/{shareCode}": {
+      "schema": {
+        "$ref": "#/entities/LiveBeacon"
+      },
+      "description": "Live shared location beacons keyed by high-entropy share code."
+    },
+    "/users/{userId}/saved_links/{shareCode}": {
+      "schema": {
+        "$ref": "#/entities/SavedBeaconLink"
+      },
+      "description": "Private per-user history of tracked share codes and deep links."
+    }
+  }
+}

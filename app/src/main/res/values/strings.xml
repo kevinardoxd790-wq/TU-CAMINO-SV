@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Tu Camino SV</string>
+    <string name="auth_title">Ubicación en vivo, consumo mínimo</string>
+    <string name="auth_subtitle">Comparte un código o enlace exclusivo de Tu Camino SV y guía a otros en el mapa en tiempo real optimizando tus datos móviles al extremo.</string>
+    <string name="tab_map">Mapa en Vivo</string>
+    <string name="tab_share">Compartir</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="location_updated_banner">Ubicación actualizada</string>
+    <string name="share_link_cta">Compartir enlace y código</string>
+    <string name="start_sharing_cta">Empezar a compartir ubicación</string>
+    <string name="share_whatsapp_cta">WhatsApp</string>
+    <string name="copy_location_cta">Copiar ubicación</string>
+    <string name="copy_code">Copiar código</string>
+    <string name="copy_link">Copiar enlace</string>
+</resources>
